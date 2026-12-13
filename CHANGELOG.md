@@ -4,6 +4,11 @@ Notable changes to the Prelude Flutter Auth SDK.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `PreludeSignals.dispatch({signalsKeyOverride})` sends the device signals outside any auth flow and returns the Dispatch ID, or `null` when no signals SDK key is configured. Use it when your own backend sends the OTP: forward the ID with that request.
+
 ## [0.7.0] - 2026-09-25
 
 ### Added

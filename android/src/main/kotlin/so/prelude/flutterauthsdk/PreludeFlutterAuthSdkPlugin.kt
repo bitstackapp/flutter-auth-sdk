@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 class PreludeFlutterAuthSdkPlugin :
     FlutterPlugin,
@@ -77,6 +78,13 @@ class PreludeFlutterAuthSdkPlugin :
 
     private val registry = ClientRegistry()
 
+    /**
+     * Signals adapters keyed by SDK key, so repeated `dispatchSignals`
+     * calls reuse one native `Prelude` instance instead of building
+     * one per call.
+     */
+    private val signalsAdapters = ConcurrentHashMap<String, PreludeSignalsAdapter>()
+
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(binding.binaryMessenger, "prelude_so_flutter_auth_sdk")
         channel.setMethodCallHandler(this)
@@ -93,6 +101,10 @@ class PreludeFlutterAuthSdkPlugin :
             }
             "dispose" -> {
                 handleDispose(call, result)
+                return
+            }
+            "dispatchSignals" -> {
+                handleDispatchSignals(call, result)
                 return
             }
         }
@@ -148,6 +160,7 @@ class PreludeFlutterAuthSdkPlugin :
         channel.setMethodCallHandler(null)
         scope.cancel()
         registry.clear()
+        signalsAdapters.clear()
         androidContext = null
     }
 
@@ -165,6 +178,35 @@ class PreludeFlutterAuthSdkPlugin :
 
     override fun onDetachedFromActivity() {
         activity = null
+    }
+
+    /**
+     * Dispatch the device signals and reply with the Dispatch ID, or
+     * `null` when no signals SDK key is configured. Needs no client
+     * handle: signals are per app, not per session.
+     */
+    private fun handleDispatchSignals(call: MethodCall, result: Result) {
+        val context = androidContext
+        if (context == null) {
+            result.error("bad_request", "dispatchSignals: plugin detached", null)
+            return
+        }
+        val keyOverride = (call.arguments as? Map<*, *>)?.get("signalsKeyOverride") as? String
+        val sdkKey = resolveSignalsSDKKey(context, keyOverride)
+        if (sdkKey == null) {
+            result.success(null)
+            return
+        }
+        val adapter = signalsAdapters.getOrPut(sdkKey) { PreludeSignalsAdapter(context, sdkKey) }
+        scope.launch {
+            try {
+                deliverSuccess(adapter.dispatch(), result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                deliverError(e, result)
+            }
+        }
     }
 
     private fun handleDispose(call: MethodCall, result: Result) {

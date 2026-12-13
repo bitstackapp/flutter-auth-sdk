@@ -4,6 +4,7 @@
 library;
 
 export 'src/client.dart' show PreludeAuthClient;
+export 'src/signals.dart' show PreludeSignals;
 
 export 'src/types/endpoint.dart' show Endpoint;
 export 'src/types/errors.dart'

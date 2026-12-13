@@ -60,6 +60,12 @@ public class PreludeFlutterAuthSdkPlugin: NSObject, FlutterPlugin {
     /// id, so the verification token never leaves the iOS process.
     private var oauthEmailChallenges: [String: CachedOAuthEmailChallenge] = [:]
 
+    /// Signals adapters keyed by SDK key, so repeated
+    /// ``dispatchSignals`` calls reuse one native `Prelude`
+    /// instance instead of building one per call. Guarded by
+    /// ``registryQueue``.
+    private var signalsAdapters: [String: FlutterPreludeSignalsAdapter] = [:]
+
     /// Single serial queue covering ``registry``, ``challenges``,
     /// ``oauthContexts``, and ``oauthEmailChallenges``. Their
     /// lifetimes are coupled — disposing a handle should evict all
@@ -106,6 +112,9 @@ public class PreludeFlutterAuthSdkPlugin: NSObject, FlutterPlugin {
             return
         case "dispose":
             handleDispose(call, result: result)
+            return
+        case "dispatchSignals":
+            handleDispatchSignals(call, result: result)
             return
         default:
             break
@@ -213,6 +222,36 @@ public class PreludeFlutterAuthSdkPlugin: NSObject, FlutterPlugin {
             )
             registry[handle] = client
             return client
+        }
+    }
+
+    // MARK: - Signals
+
+    /// Dispatch the device signals and reply with the Dispatch ID,
+    /// or `nil` when no signals SDK key is configured. Needs no
+    /// client handle: signals are per app, not per session.
+    private func handleDispatchSignals(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        let args = call.arguments as? [String: Any]
+        let keyOverride = args?["signalsKeyOverride"] as? String
+        guard let sdkKey = resolveSignalsSDKKey(keyOverride: keyOverride) else {
+            result(nil)
+            return
+        }
+        let adapter: FlutterPreludeSignalsAdapter = registryQueue.sync {
+            if let existing = signalsAdapters[sdkKey] {
+                return existing
+            }
+            let created = FlutterPreludeSignalsAdapter(sdkKey: sdkKey)
+            signalsAdapters[sdkKey] = created
+            return created
+        }
+        Task {
+            do {
+                let dispatchID = try await adapter.dispatch()
+                Self.deliver(dispatchID, to: result)
+            } catch {
+                Self.deliver(toFlutterError(error), to: result)
+            }
         }
     }
 
