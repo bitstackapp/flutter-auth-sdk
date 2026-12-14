@@ -30,8 +30,7 @@ abstract class PreludeAuthClientPlatform extends PlatformInterface {
 
   static final Object _token = Object();
 
-  static PreludeAuthClientPlatform _instance =
-      MethodChannelPreludeAuthClient();
+  static PreludeAuthClientPlatform _instance = MethodChannelPreludeAuthClient();
 
   static PreludeAuthClientPlatform get instance => _instance;
 
@@ -279,6 +278,18 @@ abstract class PreludeAuthClientPlatform extends PlatformInterface {
   /// Not abstract so existing subclasses keep compiling.
   Future<String?> dispatchSignals({String? signalsKeyOverride}) {
     throw UnimplementedError('dispatchSignals() has not been implemented.');
+  }
+
+  /// Run Prelude silent verification against [requestUrl] and return
+  /// the code to check on the backend.
+  ///
+  /// Not abstract so existing subclasses keep compiling.
+  Future<String> verifySilent({
+    required String requestUrl,
+    String? signalsKeyOverride,
+    Duration timeout = const Duration(seconds: 20),
+  }) {
+    throw UnimplementedError('verifySilent() has not been implemented.');
   }
 }
 

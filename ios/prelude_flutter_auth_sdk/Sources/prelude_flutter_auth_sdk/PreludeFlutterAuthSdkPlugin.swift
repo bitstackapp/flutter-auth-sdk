@@ -60,11 +60,9 @@ public class PreludeFlutterAuthSdkPlugin: NSObject, FlutterPlugin {
     /// id, so the verification token never leaves the iOS process.
     private var oauthEmailChallenges: [String: CachedOAuthEmailChallenge] = [:]
 
-    /// Signals adapters keyed by SDK key, so repeated
-    /// ``dispatchSignals`` calls reuse one native `Prelude`
-    /// instance instead of building one per call. Guarded by
-    /// ``registryQueue``.
-    private var signalsAdapters: [String: FlutterPreludeSignalsAdapter] = [:]
+    /// Native `Prelude` clients for ``dispatchSignals`` and
+    /// ``verifySilent``, one per SDK key.
+    private let sdkClients = PreludeSdkClients()
 
     /// Single serial queue covering ``registry``, ``challenges``,
     /// ``oauthContexts``, and ``oauthEmailChallenges``. Their
@@ -115,6 +113,9 @@ public class PreludeFlutterAuthSdkPlugin: NSObject, FlutterPlugin {
             return
         case "dispatchSignals":
             handleDispatchSignals(call, result: result)
+            return
+        case "verifySilent":
+            handleVerifySilent(call, result: result)
             return
         default:
             break
@@ -237,18 +238,38 @@ public class PreludeFlutterAuthSdkPlugin: NSObject, FlutterPlugin {
             result(nil)
             return
         }
-        let adapter: FlutterPreludeSignalsAdapter = registryQueue.sync {
-            if let existing = signalsAdapters[sdkKey] {
-                return existing
-            }
-            let created = FlutterPreludeSignalsAdapter(sdkKey: sdkKey)
-            signalsAdapters[sdkKey] = created
-            return created
-        }
+        let clients = sdkClients
         Task {
             do {
-                let dispatchID = try await adapter.dispatch()
+                let dispatchID = try await clients.dispatchSignals(sdkKey: sdkKey)
                 Self.deliver(dispatchID, to: result)
+            } catch {
+                Self.deliver(toFlutterError(error), to: result)
+            }
+        }
+    }
+
+    /// Run Prelude silent verification against `requestUrl` over
+    /// cellular and reply with the code to check on the backend.
+    private func handleVerifySilent(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        let args = call.arguments as? [String: Any]
+        guard let rawURL = args?["requestUrl"] as? String,
+              let url = URL(string: rawURL)
+        else {
+            result(FlutterError(code: "bad_request", message: "verifySilent: invalid requestUrl", details: nil))
+            return
+        }
+        let keyOverride = args?["signalsKeyOverride"] as? String
+        guard let sdkKey = resolveSignalsSDKKey(keyOverride: keyOverride) else {
+            result(FlutterError(code: "bad_request", message: "verifySilent: no SDK key configured", details: nil))
+            return
+        }
+        let timeoutMs = (args?["timeoutMs"] as? NSNumber)?.doubleValue ?? 20000
+        let clients = sdkClients
+        Task {
+            do {
+                let code = try await clients.verifySilent(sdkKey: sdkKey, url: url, timeout: timeoutMs / 1000)
+                Self.deliver(code, to: result)
             } catch {
                 Self.deliver(toFlutterError(error), to: result)
             }

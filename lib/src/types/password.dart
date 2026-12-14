@@ -8,8 +8,10 @@ import 'redacted_string.dart';
 /// call-site ergonomics — wrapping happens internally.
 class LoginWithPasswordOptions {
   /// Plain-string convenience: wraps [password] in [RedactedString].
-  LoginWithPasswordOptions({required this.emailAddress, required String password})
-      : password = RedactedString(password);
+  LoginWithPasswordOptions({
+    required this.emailAddress,
+    required String password,
+  }) : password = RedactedString(password);
 
   /// Pre-wrapped variant — use when the password is already held
   /// in a [RedactedString] further up the call stack.
@@ -146,15 +148,14 @@ class PreludePasswordCompliancyResult {
 
   factory PreludePasswordCompliancyResult.fromJson(
     Map<Object?, Object?> json,
-  ) =>
-      PreludePasswordCompliancyResult(
-        criterion: PreludePasswordCompliancyCriterion.fromWire(
-          json['criterion']! as String,
-        ),
-        actual: (json['actual']! as num).toInt(),
-        expected: (json['expected']! as num).toInt(),
-        valid: json['valid']! as bool,
-      );
+  ) => PreludePasswordCompliancyResult(
+    criterion: PreludePasswordCompliancyCriterion.fromWire(
+      json['criterion']! as String,
+    ),
+    actual: (json['actual']! as num).toInt(),
+    expected: (json['expected']! as num).toInt(),
+    valid: json['valid']! as bool,
+  );
 
   @override
   bool operator ==(Object other) =>

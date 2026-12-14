@@ -57,10 +57,7 @@ void main() {
         () => PreludeJSONValue.fromJson({'kind': 'wat', 'value': 1}),
         throwsArgumentError,
       );
-      expect(
-        () => PreludeJSONValue.fromJson('not a map'),
-        throwsArgumentError,
-      );
+      expect(() => PreludeJSONValue.fromJson('not a map'), throwsArgumentError);
     });
   });
 
@@ -73,10 +70,7 @@ void main() {
       expect(email, PreludeIdentifier.fromJson(email.toJson()));
 
       // Wire keys match what the native encoders emit.
-      expect(phone.toJson(), {
-        'type': 'phone_number',
-        'value': '+15555550123',
-      });
+      expect(phone.toJson(), {'type': 'phone_number', 'value': '+15555550123'});
       expect(email.toJson(), {
         'type': 'email_address',
         'value': 'alice@example.com',
@@ -142,7 +136,10 @@ void main() {
         profile: PreludeProfile(),
       );
       // Render the token's char-count, not the token itself.
-      expect(user.toString(), contains('<redacted ${'eyJ.something.secret'.length} chars>'));
+      expect(
+        user.toString(),
+        contains('<redacted ${'eyJ.something.secret'.length} chars>'),
+      );
       expect(user.toString(), isNot(contains('secret')));
     });
   });
@@ -302,41 +299,29 @@ void main() {
       expect(PreludeRevokeTarget.all.toJson(), {'kind': 'all'});
       expect(PreludeRevokeTarget.others.toJson(), {'kind': 'others'});
       expect(PreludeRevokeTarget.mine.toJson(), {'kind': 'mine'});
-      expect(
-        PreludeRevokeTarget.session('ses_42').toJson(),
-        {'kind': 'session', 'sessionID': 'ses_42'},
-      );
+      expect(PreludeRevokeTarget.session('ses_42').toJson(), {
+        'kind': 'session',
+        'sessionID': 'ses_42',
+      });
     });
   });
 
   group('PreludeListSessionsOptions', () {
     test('only includes set fields on the wire', () {
       expect(PreludeListSessionsOptions().toJson(), isEmpty);
-      expect(
-        PreludeListSessionsOptions(limit: 50).toJson(),
-        {'limit': 50},
-      );
-      expect(
-        PreludeListSessionsOptions(offset: 25).toJson(),
-        {'offset': 25},
-      );
-      expect(
-        PreludeListSessionsOptions(limit: 50, offset: 25).toJson(),
-        {'limit': 50, 'offset': 25},
-      );
+      expect(PreludeListSessionsOptions(limit: 50).toJson(), {'limit': 50});
+      expect(PreludeListSessionsOptions(offset: 25).toJson(), {'offset': 25});
+      expect(PreludeListSessionsOptions(limit: 50, offset: 25).toJson(), {
+        'limit': 50,
+        'offset': 25,
+      });
     });
 
     test('rejects negative limit / offset in all build modes', () {
       // Explicit throw (not `assert`) so the check survives release
       // builds.
-      expect(
-        () => PreludeListSessionsOptions(limit: -1),
-        throwsArgumentError,
-      );
-      expect(
-        () => PreludeListSessionsOptions(offset: -1),
-        throwsArgumentError,
-      );
+      expect(() => PreludeListSessionsOptions(limit: -1), throwsArgumentError);
+      expect(() => PreludeListSessionsOptions(offset: -1), throwsArgumentError);
     });
   });
 

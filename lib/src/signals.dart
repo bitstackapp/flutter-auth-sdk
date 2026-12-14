@@ -1,6 +1,7 @@
 import 'platform_interface.dart';
 
-/// Prelude anti-fraud signals, outside any auth flow.
+/// Prelude anti-fraud signals and silent verification, outside any
+/// auth flow.
 ///
 /// `PreludeAuthClient` already dispatches signals inside its own
 /// login calls. Use [dispatch] when the OTP is sent by your own
@@ -19,6 +20,28 @@ abstract final class PreludeSignals {
   static Future<String?> dispatch({String? signalsKeyOverride}) {
     return PreludeAuthClientPlatform.instance.dispatchSignals(
       signalsKeyOverride: signalsKeyOverride,
+    );
+  }
+
+  /// Run Prelude silent verification: open [requestUrl] over the
+  /// cellular network and return the code to check on your backend.
+  ///
+  /// [requestUrl] is `silent.request_url` from a Prelude verification
+  /// your backend created with this device's Dispatch ID. Silent
+  /// verification only works on cellular data, and only for some
+  /// carriers; on failure, have your backend send the code by SMS.
+  ///
+  /// Throws a `PreludeAuthException` when the check fails, or when no
+  /// signals SDK key is configured.
+  static Future<String> verifySilent(
+    String requestUrl, {
+    String? signalsKeyOverride,
+    Duration timeout = const Duration(seconds: 20),
+  }) {
+    return PreludeAuthClientPlatform.instance.verifySilent(
+      requestUrl: requestUrl,
+      signalsKeyOverride: signalsKeyOverride,
+      timeout: timeout,
     );
   }
 }

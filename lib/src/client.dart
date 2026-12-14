@@ -122,11 +122,7 @@ class PreludeAuthClient {
   /// authenticated user.
   Future<PreludeUser> checkOTP(String code) {
     _ensureNotDisposed();
-    return _platform.checkOTP(
-      handle: _handle,
-      config: _config,
-      code: code,
-    );
+    return _platform.checkOTP(handle: _handle, config: _config, code: code);
   }
 
   // ------------------------------------------------------------
@@ -161,10 +157,7 @@ class PreludeAuthClient {
   ) async {
     _ensureNotDisposed();
     final compliancy = await passwordCompliancy();
-    return PreludeAuthClient.validate(
-      password: password,
-      against: compliancy,
-    );
+    return PreludeAuthClient.validate(password: password, against: compliancy);
   }
 
   /// Classify [password] against [against] using Unicode
@@ -615,10 +608,7 @@ class PreludeAuthClient {
   /// tokens so diagnostic UIs can render "expired Ns ago".
   Future<DateTime?> getAccessTokenExpiresAt() {
     _ensureNotDisposed();
-    return _platform.getAccessTokenExpiresAt(
-      handle: _handle,
-      config: _config,
-    );
+    return _platform.getAccessTokenExpiresAt(handle: _handle, config: _config);
   }
 
   // ------------------------------------------------------------

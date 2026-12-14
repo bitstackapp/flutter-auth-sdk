@@ -120,7 +120,10 @@ class MethodChannelPreludeAuthClient extends PreludeAuthClientPlatform {
     required String handle,
     required ClientConfig config,
   }) async {
-    final raw = await _invokeMap('passwordCompliancy', _baseArgs(handle, config));
+    final raw = await _invokeMap(
+      'passwordCompliancy',
+      _baseArgs(handle, config),
+    );
     return PreludePasswordCompliancy.fromJson(raw);
   }
 
@@ -146,7 +149,10 @@ class MethodChannelPreludeAuthClient extends PreludeAuthClientPlatform {
     // Native side always returns a `Bool` — null is a bridge
     // contract violation, not a "no". Surface it as `StateError`
     // so a real bug doesn't masquerade as a false-negative.
-    final raw = await _invoke<bool>('canChangePassword', _baseArgs(handle, config));
+    final raw = await _invoke<bool>(
+      'canChangePassword',
+      _baseArgs(handle, config),
+    );
     if (raw == null) {
       throw StateError(
         'PreludeAuth bridge returned null for `canChangePassword`; '
@@ -490,5 +496,22 @@ class MethodChannelPreludeAuthClient extends PreludeAuthClientPlatform {
     return _invoke<String>('dispatchSignals', {
       'signalsKeyOverride': signalsKeyOverride,
     });
+  }
+
+  @override
+  Future<String> verifySilent({
+    required String requestUrl,
+    String? signalsKeyOverride,
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
+    final code = await _invoke<String>('verifySilent', {
+      'requestUrl': requestUrl,
+      'signalsKeyOverride': signalsKeyOverride,
+      'timeoutMs': timeout.inMilliseconds,
+    });
+    if (code == null) {
+      throw StateError('verifySilent returned no code');
+    }
+    return code;
   }
 }

@@ -22,8 +22,7 @@ void main() {
   PreludePasswordCompliancyResult resultFor(
     PreludePasswordCompliancyResults results,
     PreludePasswordCompliancyCriterion criterion,
-  ) =>
-      results.results.firstWhere((r) => r.criterion == criterion);
+  ) => results.results.firstWhere((r) => r.criterion == criterion);
 
   group('validate', () {
     test('all rules pass on a typical mixed password', () {
@@ -66,7 +65,10 @@ void main() {
         password: 'Aa1🔒',
         against: standard,
       );
-      final length = resultFor(out, PreludePasswordCompliancyCriterion.minLength);
+      final length = resultFor(
+        out,
+        PreludePasswordCompliancyCriterion.minLength,
+      );
       expect(length.actual, 4);
     });
 
@@ -129,16 +131,14 @@ void main() {
     });
 
     test('empty password reports zero on every count', () {
-      final out = PreludeAuthClient.validate(
-        password: '',
-        against: standard,
-      );
+      final out = PreludeAuthClient.validate(password: '', against: standard);
       expect(out.valid, isFalse);
       for (final r in out.results) {
         if (r.criterion == PreludePasswordCompliancyCriterion.maxLength) {
           // 0 length under maxLength=64 still satisfies the cap.
           expect(r.valid, isTrue);
-        } else if (r.criterion == PreludePasswordCompliancyCriterion.minLength) {
+        } else if (r.criterion ==
+            PreludePasswordCompliancyCriterion.minLength) {
           expect(r.actual, 0);
           expect(r.valid, isFalse);
         } else {

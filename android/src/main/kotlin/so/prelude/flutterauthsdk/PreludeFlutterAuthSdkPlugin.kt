@@ -33,7 +33,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
+import java.net.URL
+import kotlin.time.Duration.Companion.milliseconds
 
 class PreludeFlutterAuthSdkPlugin :
     FlutterPlugin,
@@ -79,16 +80,16 @@ class PreludeFlutterAuthSdkPlugin :
     private val registry = ClientRegistry()
 
     /**
-     * Signals adapters keyed by SDK key, so repeated `dispatchSignals`
-     * calls reuse one native `Prelude` instance instead of building
-     * one per call.
+     * Native `Prelude` clients for `dispatchSignals` and
+     * `verifySilent`, one per SDK key. Built on attach.
      */
-    private val signalsAdapters = ConcurrentHashMap<String, PreludeSignalsAdapter>()
+    private var sdkClients: PreludeSdkClients? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(binding.binaryMessenger, "prelude_so_flutter_auth_sdk")
         channel.setMethodCallHandler(this)
         androidContext = binding.applicationContext
+        sdkClients = PreludeSdkClients(binding.applicationContext)
     }
 
     override fun onMethodCall(call: MethodCall, result: Result) {
@@ -105,6 +106,10 @@ class PreludeFlutterAuthSdkPlugin :
             }
             "dispatchSignals" -> {
                 handleDispatchSignals(call, result)
+                return
+            }
+            "verifySilent" -> {
+                handleVerifySilent(call, result)
                 return
             }
         }
@@ -160,7 +165,8 @@ class PreludeFlutterAuthSdkPlugin :
         channel.setMethodCallHandler(null)
         scope.cancel()
         registry.clear()
-        signalsAdapters.clear()
+        sdkClients?.clear()
+        sdkClients = null
         androidContext = null
     }
 
@@ -187,7 +193,8 @@ class PreludeFlutterAuthSdkPlugin :
      */
     private fun handleDispatchSignals(call: MethodCall, result: Result) {
         val context = androidContext
-        if (context == null) {
+        val clients = sdkClients
+        if (context == null || clients == null) {
             result.error("bad_request", "dispatchSignals: plugin detached", null)
             return
         }
@@ -197,10 +204,43 @@ class PreludeFlutterAuthSdkPlugin :
             result.success(null)
             return
         }
-        val adapter = signalsAdapters.getOrPut(sdkKey) { PreludeSignalsAdapter(context, sdkKey) }
         scope.launch {
             try {
-                deliverSuccess(adapter.dispatch(), result)
+                deliverSuccess(clients.dispatchSignals(sdkKey), result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                deliverError(e, result)
+            }
+        }
+    }
+
+    /**
+     * Run Prelude silent verification against `requestUrl` over
+     * cellular and reply with the code to check on the backend.
+     */
+    private fun handleVerifySilent(call: MethodCall, result: Result) {
+        val context = androidContext
+        val clients = sdkClients
+        if (context == null || clients == null) {
+            result.error("bad_request", "verifySilent: plugin detached", null)
+            return
+        }
+        val args = call.arguments as? Map<*, *>
+        val url = (args?.get("requestUrl") as? String)?.let { runCatching { URL(it) }.getOrNull() }
+        if (url == null) {
+            result.error("bad_request", "verifySilent: invalid requestUrl", null)
+            return
+        }
+        val sdkKey = resolveSignalsSDKKey(context, args["signalsKeyOverride"] as? String)
+        if (sdkKey == null) {
+            result.error("bad_request", "verifySilent: no SDK key configured", null)
+            return
+        }
+        val timeoutMs = (args["timeoutMs"] as? Number)?.toLong() ?: 20_000L
+        scope.launch {
+            try {
+                deliverSuccess(clients.verifySilent(sdkKey, url, timeoutMs.milliseconds), result)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {

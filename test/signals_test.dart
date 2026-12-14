@@ -50,4 +50,42 @@ void main() {
 
     expect(PreludeSignals.dispatch(), throwsA(isA<PreludeAuthException>()));
   });
+
+  group('verifySilent', () {
+    test('sends the URL, key and timeout, and returns the code', () async {
+      reply((_) async => '123456');
+
+      final code = await PreludeSignals.verifySilent(
+        'https://silent.prelude.dev/v/abc',
+        signalsKeyOverride: 'sdk_x',
+        timeout: const Duration(seconds: 8),
+      );
+
+      expect(code, '123456');
+      expect(calls.single.method, 'verifySilent');
+      expect(calls.single.arguments, {
+        'requestUrl': 'https://silent.prelude.dev/v/abc',
+        'signalsKeyOverride': 'sdk_x',
+        'timeoutMs': 8000,
+      });
+    });
+
+    test('translates a platform error into PreludeAuthException', () async {
+      reply((_) async => throw PlatformException(code: 'network_error'));
+
+      expect(
+        PreludeSignals.verifySilent('https://silent.prelude.dev/v/abc'),
+        throwsA(isA<PreludeAuthException>()),
+      );
+    });
+
+    test('treats a null reply as a contract violation', () async {
+      reply((_) async => null);
+
+      expect(
+        PreludeSignals.verifySilent('https://silent.prelude.dev/v/abc'),
+        throwsStateError,
+      );
+    });
+  });
 }
