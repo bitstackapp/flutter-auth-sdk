@@ -8,7 +8,7 @@ It is provided as a regular Flutter plugin that you can add as a dependency in y
 
 ```yaml
 dependencies:
-  prelude_flutter_auth_sdk: ^0.8.0
+  prelude_flutter_auth_sdk: ^0.8.1
 ```
 
 ```bash
@@ -21,7 +21,7 @@ flutter pub add prelude_flutter_auth_sdk
 - Android minimum SDK **API 26**
 - Dart **3.9.2+** (`^3.9.2`) / Flutter **3.35+**
 
-The plugin pulls the native SDKs in for you — `pod install` downloads `PreludeAuth` (and `Prelude`, the signals SDK) on iOS, and Gradle resolves `so.prelude.android:auth-sdk` (plus `so.prelude.android:sdk` for signals) from Maven Central on Android. Nothing else to add to your project — no extra coordinates in your iOS Podfile or Android `build.gradle`.
+The plugin pulls the native SDKs in for you — on iOS, `pod install` downloads `PreludeAuth` (and `Prelude`, the signals SDK), or Swift Package Manager resolves them from the `apple-auth-sdk` package if your app uses it; on Android, Gradle resolves `so.prelude.android:auth-sdk` (plus `so.prelude.android:sdk` for signals) from Maven Central. Nothing else to add to your project — no extra coordinates in your iOS Podfile or Android `build.gradle`.
 
 #### Configure the client
 
