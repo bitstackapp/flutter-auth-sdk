@@ -4,6 +4,13 @@ Notable changes to the Prelude Flutter Auth SDK.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.8.1] - 2026-12-11
+
+### Fixed
+- iOS: apps that use Swift Package Manager instead of CocoaPods now
+  build. The plugin's `Package.swift` declares the Apple Auth SDK
+  (0.10.1).
+
 ## [0.8.0] - 2026-12-10
 
 ### Added

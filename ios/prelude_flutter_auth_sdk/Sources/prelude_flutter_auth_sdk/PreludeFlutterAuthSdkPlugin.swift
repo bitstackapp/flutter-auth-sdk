@@ -15,6 +15,12 @@
 import Flutter
 import UIKit
 
+// SPM builds these as separate modules; CocoaPods compiles them into this one.
+#if SWIFT_PACKAGE
+import PreludeAuth
+import PreludeAuthSocial
+#endif
+
 public class PreludeFlutterAuthSdkPlugin: NSObject, FlutterPlugin {
     /// Per-handle native client cache. Reads + writes are
     /// serialised behind ``registryQueue`` so concurrent Dart

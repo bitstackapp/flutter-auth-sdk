@@ -245,7 +245,7 @@ end
 
 Pod::Spec.new do |s|
   s.name             = 'prelude_flutter_auth_sdk'
-  s.version          = '0.8.0'
+  s.version          = '0.8.1'
   s.summary          = 'Prelude Flutter Auth SDK.'
   s.description      = <<-DESC
 Flutter plugin that bridges Prelude Auth to Flutter applications by
@@ -267,6 +267,8 @@ wrapping the native iOS PreludeAuth and Android auth SDKs.
 
   # To build against a local checkout:
   #   PRELUDE_AUTH_SDK_LOCAL_PATH=<path to apple/PreludeAuth> pod install
+  # Keep apple_auth_sdk_version equal to the apple-auth-sdk version in
+  # prelude_flutter_auth_sdk/Package.swift (test/native_pins_test.dart).
   apple_auth_sdk_version = '0.10.1'
   apple_sdk_version      = '0.6.1'
   vendor_dir = File.join(__dir__, 'sdk')
