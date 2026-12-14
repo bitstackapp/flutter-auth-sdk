@@ -3,11 +3,7 @@ import 'json_value.dart';
 /// A decoded user profile sourced from the current access token's
 /// JWT claims.
 class PreludeProfile {
-  const PreludeProfile({
-    this.userID,
-    this.sessionID,
-    this.extras = const {},
-  });
+  const PreludeProfile({this.userID, this.sessionID, this.extras = const {}});
 
   /// Stable user identifier — the JWT `sub` claim.
   final String? userID;

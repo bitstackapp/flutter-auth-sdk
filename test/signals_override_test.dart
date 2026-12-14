@@ -16,17 +16,15 @@ void main() {
 
   setUp(() {
     calls = [];
-    TestDefaultBinaryMessengerBinding
-        .instance.defaultBinaryMessenger
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      calls.add(call);
-      return null;
-    });
+          calls.add(call);
+          return null;
+        });
   });
 
   tearDown(() {
-    TestDefaultBinaryMessengerBinding
-        .instance.defaultBinaryMessenger
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
   });
 
@@ -49,10 +47,7 @@ void main() {
       signalsKeyOverride: 'sdk_test_123',
     );
     await client.resendOTP();
-    expect(
-      configFor(calls.single)['signalsKeyOverride'],
-      'sdk_test_123',
-    );
+    expect(configFor(calls.single)['signalsKeyOverride'], 'sdk_test_123');
   });
 
   test('override survives across multiple calls on the same client', () async {

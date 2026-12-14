@@ -85,9 +85,7 @@ class PreludeSessionView {
       PreludeSessionView(
         id: json['id']! as String,
         deviceModel: json['deviceModel']! as String,
-        deviceType: PreludeDeviceType.fromWire(
-          json['deviceType']! as String,
-        ),
+        deviceType: PreludeDeviceType.fromWire(json['deviceType']! as String),
         osVersion: json['osVersion']! as String,
         countryCode: json['countryCode']! as String,
         createdAt: _parseTimestamp(json['createdAt'], 'createdAt'),
@@ -177,9 +175,7 @@ class PreludeListSessionsResponse {
   /// Echo of the request's `offset` (or `0` when absent).
   final int offset;
 
-  factory PreludeListSessionsResponse.fromJson(
-    Map<Object?, Object?> json,
-  ) {
+  factory PreludeListSessionsResponse.fromJson(Map<Object?, Object?> json) {
     final raw = (json['sessions'] as List?) ?? const [];
     return PreludeListSessionsResponse(
       sessions: [
@@ -214,8 +210,7 @@ sealed class PreludeRevokeTarget {
   /// A single session by id. The id comes from
   /// [PreludeSessionView.id]. Empty / whitespace-only ids are
   /// rejected up front rather than handed to the server.
-  factory PreludeRevokeTarget.session(String sessionID) =
-      _RevokeSession;
+  factory PreludeRevokeTarget.session(String sessionID) = _RevokeSession;
 
   Map<String, Object?> toJson();
 }
@@ -270,10 +265,7 @@ class _RevokeSession extends PreludeRevokeTarget {
   final String sessionID;
 
   @override
-  Map<String, Object?> toJson() => {
-    'kind': 'session',
-    'sessionID': sessionID,
-  };
+  Map<String, Object?> toJson() => {'kind': 'session', 'sessionID': sessionID};
 
   @override
   bool operator ==(Object other) =>

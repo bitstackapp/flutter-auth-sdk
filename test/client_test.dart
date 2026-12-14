@@ -20,9 +20,13 @@ void main() {
 
   group('handle stability', () {
     test('every call carries the same handle for one Dart instance', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       await client.startOTPLogin(
-        StartOTPLoginOptions(identifier: PreludeIdentifier.emailAddress('a@b.c')),
+        StartOTPLoginOptions(
+          identifier: PreludeIdentifier.emailAddress('a@b.c'),
+        ),
       );
       await client.resendOTP();
       await client.logout();
@@ -42,18 +46,19 @@ void main() {
 
   group('dispose', () {
     test('is idempotent', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       await client.dispose();
       await client.dispose(); // must not throw
       // Only one underlying dispose call reaches the platform.
-      expect(
-        fake.calls.where((c) => c.method == 'dispose').length,
-        1,
-      );
+      expect(fake.calls.where((c) => c.method == 'dispose').length, 1);
     });
 
     test('post-dispose calls throw StateError', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       await client.dispose();
       expect(() => client.resendOTP(), throwsStateError);
       expect(() => client.refresh(), throwsStateError);
@@ -62,31 +67,37 @@ void main() {
   });
 
   group('validatePassword', () {
-    test('fetches compliancy once, classifies locally, no native validate', () async {
-      fake.compliancyReply = const PreludePasswordCompliancy(
-        minLength: 8,
-        maxLength: 0,
-        uppercase: 1,
-        lowercase: 1,
-        numbers: 1,
-        symbols: 1,
-      );
+    test(
+      'fetches compliancy once, classifies locally, no native validate',
+      () async {
+        fake.compliancyReply = const PreludePasswordCompliancy(
+          minLength: 8,
+          maxLength: 0,
+          uppercase: 1,
+          lowercase: 1,
+          numbers: 1,
+          symbols: 1,
+        );
 
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
-      final results = await client.validatePassword('Abcd1234!');
-      expect(results.valid, isTrue);
+        final client = PreludeAuthClient(
+          endpoint: const Endpoint.custom('https://x'),
+        );
+        final results = await client.validatePassword('Abcd1234!');
+        expect(results.valid, isTrue);
 
-      // Exactly one network-bound call: passwordCompliancy.
-      expect(
-        fake.calls.map((c) => c.method).toList(),
-        ['passwordCompliancy'],
-      );
-    });
+        // Exactly one network-bound call: passwordCompliancy.
+        expect(fake.calls.map((c) => c.method).toList(), [
+          'passwordCompliancy',
+        ]);
+      },
+    );
   });
 
   group('changePassword', () {
     test('forwards a RedactedString unchanged', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       await client.changePassword(const RedactedString('hunter2'));
       final call = fake.calls.single;
       expect(call.method, 'changePassword');
@@ -98,7 +109,9 @@ void main() {
   group('canChangePassword', () {
     test('bridges to platform and returns the bool', () async {
       fake.canChangePasswordReply = true;
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       expect(await client.canChangePassword(), isTrue);
       final call = fake.calls.single;
       expect(call.method, 'canChangePassword');
@@ -106,7 +119,9 @@ void main() {
 
     test('returns false when the platform says so', () async {
       fake.canChangePasswordReply = false;
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       expect(await client.canChangePassword(), isFalse);
     });
   });
@@ -151,8 +166,8 @@ void main() {
         endpoint: const Endpoint.custom('https://x'),
       );
       await client.listSessions();
-      final opts = fake.calls.single.args['options']!
-          as PreludeListSessionsOptions;
+      final opts =
+          fake.calls.single.args['options']! as PreludeListSessionsOptions;
       expect(opts.toJson(), isEmpty);
     });
   });
@@ -178,20 +193,16 @@ void main() {
     });
 
     test('rejects empty / whitespace-only session ids', () {
-      expect(
-        () => PreludeRevokeTarget.session(''),
-        throwsArgumentError,
-      );
-      expect(
-        () => PreludeRevokeTarget.session('   '),
-        throwsArgumentError,
-      );
+      expect(() => PreludeRevokeTarget.session(''), throwsArgumentError);
+      expect(() => PreludeRevokeTarget.session('   '), throwsArgumentError);
     });
   });
 
   group('migrate', () {
     test('forwards options and returns the platform user', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       final user = await client.migrate(MigrateOptions('legacy-token'));
       expect(user.accessToken, isNotEmpty);
       final call = fake.calls.single;
@@ -201,77 +212,106 @@ void main() {
     });
 
     test('keeps the legacy token out of toString', () {
-      expect(MigrateOptions('legacy-token').toString(), isNot(contains('legacy-token')));
-    });
-
-    test('throws StateError after dispose without hitting the platform', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
-      await client.dispose();
-      expect(() => client.migrate(MigrateOptions('t')), throwsStateError);
-      expect(fake.calls.where((c) => c.method == 'migrate'), isEmpty);
-    });
-  });
-
-  group('step-up', () {
-    test('requestStepUp returns the platform challenge without firing /otp', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
-      final challenge = await client.requestStepUp(scope: 'prld:pwd:write');
-      expect(challenge.challengeID, 'cid_1');
       expect(
-        fake.calls.where((c) => c.method == 'sendStepUpOTP'),
-        isEmpty,
-        reason: 'requestStepUp must not fire sendStepUpOTP itself; '
-            'the caller drives delivery',
+        MigrateOptions('legacy-token').toString(),
+        isNot(contains('legacy-token')),
       );
     });
 
+    test(
+      'throws StateError after dispose without hitting the platform',
+      () async {
+        final client = PreludeAuthClient(
+          endpoint: const Endpoint.custom('https://x'),
+        );
+        await client.dispose();
+        expect(() => client.migrate(MigrateOptions('t')), throwsStateError);
+        expect(fake.calls.where((c) => c.method == 'migrate'), isEmpty);
+      },
+    );
+  });
+
+  group('step-up', () {
+    test(
+      'requestStepUp returns the platform challenge without firing /otp',
+      () async {
+        final client = PreludeAuthClient(
+          endpoint: const Endpoint.custom('https://x'),
+        );
+        final challenge = await client.requestStepUp(scope: 'prld:pwd:write');
+        expect(challenge.challengeID, 'cid_1');
+        expect(
+          fake.calls.where((c) => c.method == 'sendStepUpOTP'),
+          isEmpty,
+          reason:
+              'requestStepUp must not fire sendStepUpOTP itself; '
+              'the caller drives delivery',
+        );
+      },
+    );
+
     test('sendStepUpOTP forwards the challenge to the platform', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       final challenge = await client.requestStepUp(scope: 'prld:pwd:write');
       await client.sendStepUpOTP(challenge);
 
-      final sends = fake.calls.where((c) => c.method == 'sendStepUpOTP').toList();
+      final sends = fake.calls
+          .where((c) => c.method == 'sendStepUpOTP')
+          .toList();
       expect(sends, hasLength(1));
       expect(sends.single.args['challenge'], same(challenge));
     });
 
-    test('sendStepUpOTP throws after dispose without hitting the platform', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
-      final challenge = await client.requestStepUp(scope: 'prld:pwd:write');
-      await client.dispose();
-      expect(
-        () => client.sendStepUpOTP(challenge),
-        throwsA(isA<StateError>()),
-      );
-      expect(
-        fake.calls.where((c) => c.method == 'sendStepUpOTP'),
-        isEmpty,
-        reason: 'dispose-time short-circuit must precede any platform call',
-      );
-    });
+    test(
+      'sendStepUpOTP throws after dispose without hitting the platform',
+      () async {
+        final client = PreludeAuthClient(
+          endpoint: const Endpoint.custom('https://x'),
+        );
+        final challenge = await client.requestStepUp(scope: 'prld:pwd:write');
+        await client.dispose();
+        expect(
+          () => client.sendStepUpOTP(challenge),
+          throwsA(isA<StateError>()),
+        );
+        expect(
+          fake.calls.where((c) => c.method == 'sendStepUpOTP'),
+          isEmpty,
+          reason: 'dispose-time short-circuit must precede any platform call',
+        );
+      },
+    );
 
     test('requestStepUp forwards metadata when supplied', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       await client.requestStepUp(
         scope: 'prld:pwd:write',
         metadata: const {'reason': 'pwd-rotate', 'origin': 'settings'},
       );
       final call = fake.calls.singleWhere((c) => c.method == 'requestStepUp');
-      expect(
-        call.args['metadata'],
-        const {'reason': 'pwd-rotate', 'origin': 'settings'},
-      );
+      expect(call.args['metadata'], const {
+        'reason': 'pwd-rotate',
+        'origin': 'settings',
+      });
     });
 
     test('requestStepUp omits metadata when null', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       await client.requestStepUp(scope: 'prld:pwd:write');
       final call = fake.calls.singleWhere((c) => c.method == 'requestStepUp');
       expect(call.args.containsKey('metadata'), isFalse);
     });
 
     test('getActiveStepUp round-trips through the platform', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       final result = await client.getActiveStepUp();
       expect(result, isNull);
       final calls = fake.calls.where((c) => c.method == 'getActiveStepUp');
@@ -281,7 +321,9 @@ void main() {
 
   group('oauth', () {
     test('loginWithOAuth forwards options and returns the result', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       final result = await client.loginWithOAuth(
         const OAuthLoginOptions(
           provider: OAuthProvider.google,
@@ -297,7 +339,9 @@ void main() {
 
     test('initiateOAuthLogin returns the parsed authorization URL', () async {
       fake.initiateOAuthReply = Uri.parse('https://accounts.example/auth?x=1');
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       final url = await client.initiateOAuthLogin(
         const InitiateOAuthLoginOptions(
           provider: OAuthProvider.google,
@@ -308,9 +352,13 @@ void main() {
     });
 
     test('finalizeOAuthLogin forwards the challenge token', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       await client.finalizeOAuthLogin('chal_42');
-      final call = fake.calls.singleWhere((c) => c.method == 'finalizeOAuthLogin');
+      final call = fake.calls.singleWhere(
+        (c) => c.method == 'finalizeOAuthLogin',
+      );
       expect(call.args['challengeToken'], 'chal_42');
     });
 
@@ -320,40 +368,56 @@ void main() {
         'challengeID': 'cid_99',
         'email': 'a@b.c',
       });
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
-      final pending = await client.loginWithOAuth(
-        const OAuthLoginOptions(
-          provider: OAuthProvider.microsoft,
-          redirectUri: 'prelude-demo://oauth-callback',
-        ),
-      ) as OAuthOtpRequired;
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
+      final pending =
+          await client.loginWithOAuth(
+                const OAuthLoginOptions(
+                  provider: OAuthProvider.microsoft,
+                  redirectUri: 'prelude-demo://oauth-callback',
+                ),
+              )
+              as OAuthOtpRequired;
 
       await client.checkOAuthEmailOTP(pending.challenge, '123456');
-      final call = fake.calls.singleWhere((c) => c.method == 'checkOAuthEmailOTP');
-      expect((call.args['challenge']! as OAuthEmailChallenge).challengeID, 'cid_99');
+      final call = fake.calls.singleWhere(
+        (c) => c.method == 'checkOAuthEmailOTP',
+      );
+      expect(
+        (call.args['challenge']! as OAuthEmailChallenge).challengeID,
+        'cid_99',
+      );
       expect(call.args['code'], '123456');
     });
 
-    test('oauth calls throw after dispose without hitting the platform', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
-      await client.dispose();
-      expect(
-        () => client.loginWithOAuth(
-          const OAuthLoginOptions(
-            provider: OAuthProvider.google,
-            redirectUri: 'prelude-demo://oauth-callback',
+    test(
+      'oauth calls throw after dispose without hitting the platform',
+      () async {
+        final client = PreludeAuthClient(
+          endpoint: const Endpoint.custom('https://x'),
+        );
+        await client.dispose();
+        expect(
+          () => client.loginWithOAuth(
+            const OAuthLoginOptions(
+              provider: OAuthProvider.google,
+              redirectUri: 'prelude-demo://oauth-callback',
+            ),
           ),
-        ),
-        throwsStateError,
-      );
-      expect(() => client.finalizeOAuthLogin('x'), throwsStateError);
-      expect(fake.calls.where((c) => c.method == 'loginWithOAuth'), isEmpty);
-    });
+          throwsStateError,
+        );
+        expect(() => client.finalizeOAuthLogin('x'), throwsStateError);
+        expect(fake.calls.where((c) => c.method == 'loginWithOAuth'), isEmpty);
+      },
+    );
   });
 
   group('passkey', () {
     test('loginWithPasskey defaults to a non-autofill ceremony', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       await client.loginWithPasskey();
 
       final call = fake.calls.single;
@@ -362,7 +426,9 @@ void main() {
     });
 
     test('registerPasskey forwards the options verbatim', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       await client.registerPasskey(
         const RegisterPasskeyOptions(
           username: 'a@b.c',
@@ -371,14 +437,17 @@ void main() {
         ),
       );
 
-      final options = fake.calls.single.args['options']! as RegisterPasskeyOptions;
+      final options =
+          fake.calls.single.args['options']! as RegisterPasskeyOptions;
       expect(options.username, 'a@b.c');
       expect(options.displayName, 'Alice');
       expect(options.nickname, 'iPhone');
     });
 
     test('management calls carry only the credential id', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       await client.renamePasskey('cred_1', 'Work phone');
       await client.deletePasskey('cred_1');
 
@@ -390,7 +459,9 @@ void main() {
     });
 
     test('post-dispose passkey calls throw StateError', () async {
-      final client = PreludeAuthClient(endpoint: const Endpoint.custom('https://x'));
+      final client = PreludeAuthClient(
+        endpoint: const Endpoint.custom('https://x'),
+      );
       await client.dispose();
       expect(() => client.loginWithPasskey(), throwsStateError);
       expect(() => client.listPasskeys(), throwsStateError);
@@ -443,7 +514,10 @@ class _RecordingPlatform extends PreludeAuthClientPlatform
   }
 
   @override
-  Future<void> resendOTP({required String handle, required ClientConfig config}) async {
+  Future<void> resendOTP({
+    required String handle,
+    required ClientConfig config,
+  }) async {
     _record('resendOTP', handle: handle);
   }
 
@@ -567,13 +641,19 @@ class _RecordingPlatform extends PreludeAuthClientPlatform
   }
 
   @override
-  Future<PreludeUser> refresh({required String handle, required ClientConfig config}) async {
+  Future<PreludeUser> refresh({
+    required String handle,
+    required ClientConfig config,
+  }) async {
     _record('refresh', handle: handle);
     return _stubUser();
   }
 
   @override
-  Future<void> logout({required String handle, required ClientConfig config}) async {
+  Future<void> logout({
+    required String handle,
+    required ClientConfig config,
+  }) async {
     _record('logout', handle: handle);
   }
 
@@ -648,11 +728,7 @@ class _RecordingPlatform extends PreludeAuthClientPlatform
     required ClientConfig config,
     required StepUpChallenge challenge,
   }) async {
-    _record(
-      'sendStepUpOTP',
-      handle: handle,
-      args: {'challenge': challenge},
-    );
+    _record('sendStepUpOTP', handle: handle, args: {'challenge': challenge});
   }
 
   @override
@@ -784,18 +860,16 @@ class _RecordingPlatform extends PreludeAuthClientPlatform
 }
 
 PreludePasskeyCredential _stubCredential() => PreludePasskeyCredential(
-      credentialID: 'cred_1',
-      nickname: 'iPhone',
-      transports: const ['internal'],
-      backupState: true,
-      createdAt: DateTime.utc(2026, 1, 1),
-      lastUsedAt: DateTime.utc(2026, 1, 1),
-    );
+  credentialID: 'cred_1',
+  nickname: 'iPhone',
+  transports: const ['internal'],
+  backupState: true,
+  createdAt: DateTime.utc(2026, 1, 1),
+  lastUsedAt: DateTime.utc(2026, 1, 1),
+);
 
-PreludeUser _stubUser() => const PreludeUser(
-      accessToken: 'eyJ.stub.token',
-      profile: PreludeProfile(),
-    );
+PreludeUser _stubUser() =>
+    const PreludeUser(accessToken: 'eyJ.stub.token', profile: PreludeProfile());
 
 class _Call {
   _Call({required this.method, required this.handle, required this.args});

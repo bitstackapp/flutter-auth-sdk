@@ -94,11 +94,13 @@ void main() {
     });
 
     test('OAuthEmailChallenge.toString carries only the cache key', () {
-      final otp = FinalizeOAuthLoginResult.fromJson({
-        'kind': 'otp_required',
-        'challengeID': 'cid_123',
-        'email': 'a@b.c',
-      }) as OAuthOtpRequired;
+      final otp =
+          FinalizeOAuthLoginResult.fromJson({
+                'kind': 'otp_required',
+                'challengeID': 'cid_123',
+                'email': 'a@b.c',
+              })
+              as OAuthOtpRequired;
       expect(otp.challenge.toString(), 'OAuthEmailChallenge(cid_123)');
     });
 

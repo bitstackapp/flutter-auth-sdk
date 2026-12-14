@@ -22,6 +22,9 @@ let package = Package(
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
         .package(url: "https://github.com/prelude-so/apple-auth-sdk", exact: "0.7.0"),
+        // Same version apple-auth-sdk 0.7.0 pins. Declared directly
+        // so the plugin can call `Prelude` for silent verification.
+        .package(url: "https://github.com/prelude-so/apple-sdk.git", exact: "0.6.0"),
     ],
     targets: [
         .target(
@@ -30,6 +33,7 @@ let package = Package(
                 .product(name: "FlutterFramework", package: "FlutterFramework"),
                 .product(name: "PreludeAuth", package: "apple-auth-sdk"),
                 .product(name: "PreludeAuthSocial", package: "apple-auth-sdk"),
+                .product(name: "Prelude", package: "apple-sdk"),
             ],
             resources: [
                 .process("PrivacyInfo.xcprivacy"),
