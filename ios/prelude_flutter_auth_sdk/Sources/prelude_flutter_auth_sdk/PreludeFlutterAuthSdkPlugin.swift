@@ -232,6 +232,13 @@ public class PreludeFlutterAuthSdkPlugin: NSObject, FlutterPlugin {
         let timeoutMs = (args?["timeoutMs"] as? NSNumber)?.doubleValue ?? 20000
         let clients = sdkClients
         Task {
+            guard await CellularAvailability.isAvailable() else {
+                Self.deliver(
+                    FlutterError(code: "no_cellular", message: "verifySilent: no cellular network", details: nil),
+                    to: result
+                )
+                return
+            }
             do {
                 let code = try await clients.verifySilent(sdkKey: sdkKey, url: url, timeout: timeoutMs / 1000)
                 Self.deliver(code, to: result)

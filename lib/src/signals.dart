@@ -31,8 +31,9 @@ abstract final class PreludeSignals {
   /// verification only works on cellular data, and only for some
   /// carriers; on failure, have your backend send the code by SMS.
   ///
-  /// Throws a `PreludeAuthException` when the check fails, or when no
-  /// signals SDK key is configured.
+  /// Throws a `NoCellularNetworkException` right away when the device
+  /// has no mobile data, and a `PreludeAuthException` when the check
+  /// fails or no signals SDK key is configured.
   static Future<String> verifySilent(
     String requestUrl, {
     String? signalsKeyOverride,

@@ -79,6 +79,15 @@ void main() {
       );
     });
 
+    test('maps no_cellular to NoCellularNetworkException', () async {
+      reply((_) async => throw PlatformException(code: 'no_cellular'));
+
+      expect(
+        PreludeSignals.verifySilent('https://silent.prelude.dev/v/abc'),
+        throwsA(isA<NoCellularNetworkException>()),
+      );
+    });
+
     test('treats a null reply as a contract violation', () async {
       reply((_) async => null);
 

@@ -2,6 +2,8 @@ package so.prelude.flutterauthsdk
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
+import android.telephony.TelephonyManager
 import so.prelude.android.sdk.Configuration
 import so.prelude.android.sdk.Features
 import so.prelude.android.sdk.Prelude
@@ -58,4 +60,18 @@ internal class PreludeSdkClients(private val context: Context) {
         client(sdkKey).verifySilent(url, timeout).getOrThrow()
 
     fun clear() = clients.clear()
+
+    /**
+     * Whether mobile data could carry the silent verification request.
+     * Prelude pins that request to cellular, bringing the network up
+     * itself when Wi-Fi is the default, so this checks the SIM and the
+     * mobile-data switch rather than the networks currently up. Answers
+     * `true` when it cannot tell, so the caller still tries.
+     */
+    fun mobileDataAvailable(): Boolean {
+        val telephony = context.getSystemService(TelephonyManager::class.java) ?: return true
+        if (telephony.simState != TelephonyManager.SIM_STATE_READY) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        return runCatching { telephony.isDataEnabled }.getOrDefault(true)
+    }
 }
