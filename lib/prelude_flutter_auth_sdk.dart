@@ -22,6 +22,7 @@ export 'src/types/errors.dart'
         InvalidPasswordException,
         MissingChallengeTokenException,
         NetworkException,
+        NoCellularNetworkException,
         NoLoginConfigException,
         NotFoundException,
         PasskeyAlreadyRegisteredException,

@@ -80,6 +80,8 @@ sealed class PreludeAuthException implements Exception {
         return PasskeyAlreadyRegisteredException(message);
       case 'network':
         return NetworkException(message);
+      case 'no_cellular':
+        return NoCellularNetworkException(message);
       case 'cancelled':
         return const CancelledException();
     }
@@ -279,6 +281,15 @@ class NetworkException extends PreludeAuthException {
   const NetworkException(super.message);
   @override
   String get code => 'network';
+}
+
+/// Silent verification needs mobile data, and the device has none
+/// (Wi-Fi only, mobile data off, no SIM, or a simulator). Fall back to
+/// a code sent by SMS.
+class NoCellularNetworkException extends PreludeAuthException {
+  const NoCellularNetworkException(super.message);
+  @override
+  String get code => 'no_cellular';
 }
 
 /// The person dismissed the login UI before completing it. Not a

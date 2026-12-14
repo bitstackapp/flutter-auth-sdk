@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 - `PreludeSignals.dispatch({signalsKeyOverride})` sends the device signals outside any auth flow and returns the Dispatch ID, or `null` when no signals SDK key is configured. Use it when your own backend sends the OTP: forward the ID with that request.
 - `PreludeSignals.verifySilent(requestUrl, {signalsKeyOverride, timeout})` runs Prelude silent verification over cellular and returns the code to check on your backend. Signals dispatched by `PreludeSignals.dispatch` now declare silent verification as implemented, so Prelude can pick it for the verification.
+- `verifySilent` fails at once with `NoCellularNetworkException` (`no_cellular`) when the device has no mobile data, instead of waiting for its timeout: iOS checks for a cellular path, Android for a ready SIM with mobile data on.
 
 ### Changed
 - Android: the signals SDK (`so.prelude.android:sdk`) is bumped from 0.5.2 to 0.6.2 for silent verification.

@@ -238,6 +238,10 @@ class PreludeFlutterAuthSdkPlugin :
             return
         }
         val timeoutMs = (args["timeoutMs"] as? Number)?.toLong() ?: 20_000L
+        if (!clients.mobileDataAvailable()) {
+            result.error("no_cellular", "verifySilent: no mobile data", null)
+            return
+        }
         scope.launch {
             try {
                 deliverSuccess(clients.verifySilent(sdkKey, url, timeoutMs.milliseconds), result)
